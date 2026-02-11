@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JOKIBOBBER Terminal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        /* Background gradasi laut yang tidak terlalu terang */
+        body {
+            background: linear-gradient(
+                to bottom,
+                #0a1a2a 0%,        /* Biru laut sangat gelap */
+                #0c2541 20%,       /* Biru laut gelap */
+                #0f3052 40%,       /* Biru laut sedang-gelap */
+                #133a63 60%,       /* Biru laut */
+                #1a4a7a 80%,       /* Biru laut agak terang */
+                #1e5a8a 100%       /* Biru laut (tidak terlalu terang) */
+            );
+            color: #0af;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: auto;
+            position: relative;
+        }
+        
+        /* Efek ombak laut halus */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(0, 100, 200, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 150, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(0, 80, 160, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        /* Grid background effect - disesuaikan dengan tema laut */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 150, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 150, 255, 0.03) 1px, transparent 1px);
+            background-size: 25px 25px;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            border: 3px solid #0af;
+            padding: 25px;
+            background-color: rgba(5, 15, 35, 0.85); /* Lebih gelap untuk kontras dengan latar laut */
+            box-shadow: 
+                0 0 20px rgba(0, 170, 255, 0.5),
+                inset 0 0 20px rgba(0, 170, 255, 0.2),
+                0 5px 15px rgba(0, 20, 40, 0.5); /* Shadow tambahan untuk kedalaman */
+            z-index: 1;
+            text-transform: uppercase;
+            border-radius: 5px;
+        }
+        
+        /* Terminal scanline effect - disesuaikan dengan tema laut */
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                transparent 50%,
+                rgba(0, 150, 220, 0.05) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 2;
+            pointer-events: none;
+            animation: scanline 12s linear infinite;
+            border-radius: 5px;
+        }
+        
+        @keyframes scanline {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+        
+        /* Pixel border effect - warna disesuaikan */
+        .container::after {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 2px solid rgba(0, 170, 255, 0.3);
+            z-index: -1;
+            opacity: 0.5;
+            background-image: 
+                linear-gradient(45deg, transparent 48%, rgba(0, 150, 220, 0.1) 50%, transparent 52%),
+                linear-gradient(-45deg, transparent 48%, rgba(0, 150, 220, 0.1) 50%, transparent 52%);
+            background-size: 10px 10px;
+            border-radius: 8px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .title {
+            font-size: 2.8rem;
+            letter-spacing: 4px;
+            color: #0af;
+            text-shadow: 
+                0 0 5px #0af,
+                0 0 10px #0af;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+            color: #5af;
+            margin-bottom: 5px;
+        }
+        
+        .corruption-line {
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            color: #f05;
+            text-shadow: 0 0 5px #f05;
+            margin-bottom: 30px;
+            text-align: center;
+            border-bottom: 1px dashed #f05;
+            padding-bottom: 10px;
+        }
+        
+        .list-header {
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            color: #0fa;
+            text-shadow: 0 0 5px #0fa;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .data-list {
+            list-style-type: none;
+            margin-bottom: 30px;
+        }
+        
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 15px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(0, 170, 255, 0.3);
+            background-color: rgba(0, 20, 40, 0.5); /* Lebih gelap */
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .data-item:hover {
+            background-color: rgba(0, 30, 60, 0.6);
+            border-color: rgba(0, 200, 255, 0.5);
+        }
+        
+        .data-label {
+            color: #0af;
+        }
+        
+        .data-value {
+            color: #0fa;
+            font-weight: bold;
+        }
+        
+        .corrupt { color: #f05; }
+        .aether { color: #5af; }
+        .floral { color: #af5; }
+        .singularity { color: #fa0; }
+        .ANGLER { color: #ff8c00; }
+        
+        .contact {
+            text-align: center;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            color: #fa0;
+            text-shadow: 0 0 5px #fa0;
+            margin-top: 30px;
+            padding: 15px;
+            border: 1px solid #fa0;
+            background-color: rgba(255, 170, 0, 0.08);
+            border-radius: 3px;
+        }
+        
+        .contact a {
+            color: #ffaa00;
+            text-decoration: none;
+            font-weight: bold;
+            text-shadow: 0 0 3px #ffaa00;
+            transition: all 0.3s ease;
+        }
+        
+        .contact a:hover {
+            color: #ffcc44;
+            text-shadow: 0 0 8px #ffcc44;
+        }
+        
+        .pixel {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            background-color: currentColor;
+            margin: 0 1px;
+        }
+        
+        .blink {
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        /* Efek cahaya laut bergerak */
+        .ocean-light {
+            position: fixed;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 150, 255, 0.1) 0%, transparent 70%);
+            z-index: 0;
+            animation: float 15s infinite ease-in-out;
+        }
+        
+        .ocean-light:nth-child(1) {
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .ocean-light:nth-child(2) {
+            top: 60%;
+            right: 15%;
+            animation-delay: 5s;
+            width: 150px;
+            height: 150px;
+        }
+        
+        .ocean-light:nth-child(3) {
+            bottom: 20%;
+            left: 20%;
+            animation-delay: 10s;
+            width: 100px;
+            height: 100px;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(20px, -20px) scale(1.1); }
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            body {
+                background: linear-gradient(
+                    to bottom,
+                    #0a1a2a 0%,
+                    #0c2541 30%,
+                    #0f3052 60%,
+                    #133a63 80%,
+                    #1a4a7a 100%
+                );
+                padding: 10px;
+            }
+            
+            .title { font-size: 2rem; }
+            .subtitle, .corruption-line, .contact { font-size: 1rem; }
+            .data-item { font-size: 1rem; }
+            .container { padding: 15px; }
+        }
+        
+        @media (max-width: 480px) {
+            .title { font-size: 1.5rem; letter-spacing: 2px; }
+            .data-item { 
+                flex-direction: column; 
+                text-align: center;
+                padding: 10px;
+            }
+            .data-label, .data-value {
+                display: block;
+                margin-bottom: 5px;
+            }
+            .grid-overlay { background-size: 30px 30px; }
+        }
+        
+        /* Untuk mode gelap (default) */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(
+                    to bottom,
+                    #091625 0%,
+                    #0b2039 20%,
+                    #0d2a46 40%,
+                    #10345a 60%,
+                    #154070 80%,
+                    #184b7d 100%
+                );
+            }
+        }
+        
+        /* Untuk perangkat dengan brightness tinggi - membuat lebih gelap */
+        @media (prefers-color-scheme: light) {
+            body {
+                background: linear-gradient(
+                    to bottom,
+                    #0c1e32 0%,
+                    #0e2944 20%,
+                    #11345a 40%,
+                    #153f6d 60%,
+                    #1a4e85 80%,
+                    #1d5a95 100%
+                );
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Efek cahaya laut -->
+    <div class="ocean-light"></div>
+    <div class="ocean-light"></div>
+    <div class="ocean-light"></div>
+    
+    <div class="grid-overlay"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1 class="title blink">WELCOME DI MENU BATU ENCHANT</h1>
+            <p class="subtitle">DISNI MENYEDIAKAN BATU ENCHANT</p>
+        </div>
+        
+        <div class="corruption-line">
+            DARI 3K SAMPAI SEMAU KALIAN
+        </div>
+        
+        <h2 class="list-header">LIST HARGA</h2>
+        
+        <ul class="data-list">
+            <li class="data-item">
+                <span class="data-label corrupt">10 BATU:<span class="pixel"></span><span class="pixel"></span><span class="pixel"></span></span>
+                <span class="data-value corrupt">3K</span>
+            </li>
+            <li class="data-item">
+                <span class="data-label aether">20 BATU:<span class="pixel"></span><span class="pixel"></span><span class="pixel"></span></span>
+                <span class="data-value aether">10K</span>
+            </li>
+            <li class="data-item">
+                <span class="data-label floral">30 BATU:<span class="pixel"></span><span class="pixel"></span><span class="pixel"></span></span>
+                <span class="data-value ANGLER">15K</span>
+            </li>
+            <li class="data-item">
+                <span class="data-label singularity">40 BATU:<span class="pixel"></span><span class="pixel"></span><span class="pixel"></span></span>
+                <span class="data-value singularity">25K</span>
+            </li>
+            <li class="data-item">
+                <span class="data-label singularity">DAN SETERUSNYA:<span class="pixel"></span><span class="pixel"></span><span class="pixel"></span></span>
+                <span class="data-value singularity">TANYA LANGSUNG</span>
+            </li>
+        </ul>
+        
+        <div class="contact">
+            KLIK <a href="https://wa.me/6287874774089">DISINI</a> UNTUK MELAKUKAN TRANSAKSI!<span class="blink">_</span>
+        </div>
+    </div>
+
+    <script>
+        // Efek ketik teks untuk animasi terminal
+        document.addEventListener('DOMContentLoaded', function() {
+            const title = document.querySelector('.title');
+            const originalTitle = title.textContent;
+            title.textContent = '';
+            
+            let i = 0;
+            const typeWriter = () => {
+                if (i < originalTitle.length) {
+                    title.textContent += originalTitle.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, 50);
+                }
+            };
+            
+            // Mulai efek ketik setelah delay kecil
+            setTimeout(typeWriter, 500);
+            
+            // Efek flicker acak untuk elemen data
+            const dataItems = document.querySelectorAll('.data-item');
+            setInterval(() => {
+                const randomItem = dataItems[Math.floor(Math.random() * dataItems.length)];
+                randomItem.style.opacity = Math.random() > 0.5 ? '0.7' : '1';
+                randomItem.style.textShadow = Math.random() > 0.7 ? '0 0 8px currentColor' : 'none';
+                
+                // Reset setelah delay singkat
+                setTimeout(() => {
+                    randomItem.style.opacity = '1';
+                    randomItem.style.textShadow = 'none';
+                }, 100);
+            }, 800);
+            
+            // Efek pixel grid dinamis
+            const gridOverlay = document.querySelector('.grid-overlay');
+            setInterval(() => {
+                const size = 20 + Math.floor(Math.random() * 15);
+                gridOverlay.style.backgroundSize = `${size}px ${size}px`;
+            }, 3000);
+            
+            // Efek cahaya laut bergerak
+            const oceanLights = document.querySelectorAll('.ocean-light');
+            oceanLights.forEach(light => {
+                setInterval(() => {
+                    const randomOpacity = 0.05 + Math.random() * 0.1;
+                    light.style.opacity = randomOpacity;
+                }, 2000);
+            });
+            
+            // Efek ripple/ombak pada background
+            const body = document.querySelector('body');
+            let mouseX = 0, mouseY = 0;
+            
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX / window.innerWidth;
+                mouseY = e.clientY / window.innerHeight;
+                
+                // Update posisi gradasi berdasarkan mouse
+                body.style.background = `linear-gradient(
+                    to bottom,
+                    #0a1a2a 0%,
+                    #0c2541 ${20 + mouseY * 10}%,
+                    #0f3052 ${40 + mouseY * 10}%,
+                    #133a63 ${60 + mouseY * 10}%,
+                    #1a4a7a ${80 + mouseY * 10}%,
+                    #1e5a8a 100%
+                )`;
+            });
+        });
+    </script>
+</body>
+</html>
